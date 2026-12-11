@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>循环排班表</title>
+<style>
+  :root{
+    --primary:#2563eb;
+    --primary-light:#dbeafe;
+    --bg:#f8fafc;
+    --card:#ffffff;
+    --border:#e2e8f0;
+    --text:#0f172a;
+    --muted:#64748b;
+    --weekend:#fef3c7;
+    --weekend-text:#b45309;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    line-height:1.6;
+    padding:20px;
+  }
+  .container{max-width:1100px;margin:0 auto}
+  header{
+    text-align:center;
+    margin-bottom:24px;
+    padding:24px 16px;
+    background:linear-gradient(135deg,#2563eb,#1e40af);
+    color:#fff;
+    border-radius:12px;
+    box-shadow:0 4px 12px rgba(37,99,235,.15);
+  }
+  header h1{font-size:1.8rem;margin-bottom:6px}
+  header p{opacity:.9;font-size:.95rem}
+  .nav-bar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:12px;
+    background:var(--card);
+    padding:16px;
+    border-radius:10px;
+    margin-bottom:20px;
+    box-shadow:0 1px 3px rgba(0,0,0,.05);
+    border:1px solid var(--border);
+  }
+  .nav-btns{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{
+    background:var(--primary);
+    color:#fff;
+    border:none;
+    padding:8px 16px;
+    border-radius:6px;
+    cursor:pointer;
+    font-size:.9rem;
+    transition:background .15s;
+  }
+  .btn:hover{background:#1d4ed8}
+  .btn.secondary{background:#64748b}
+  .btn.secondary:hover{background:#475569}
+  .current-week-label{
+    font-size:1.1rem;
+    font-weight:600;
+    text-align:center;
+    flex:1;
+    min-width:200px;
+  }
+  .toggle-group{display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--muted)}
+  .toggle{position:relative;width:40px;height:22px;display:inline-block}
+  .toggle input{opacity:0;width:0;height:0}
+  .slider{
+    position:absolute;cursor:pointer;inset:0;
+    background:#cbd5e1;transition:.2s;border-radius:22px;
+  }
+  .slider:before{
+    content:"";position:absolute;height:16px;width:16px;
+    left:3px;bottom:3px;background:#fff;transition:.2s;border-radius:50%;
+  }
+  input:checked + .slider{background:var(--primary)}
+  input:checked + .slider:before{transform:translateX(18px)}
+  .week-grid{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:10px;
+    margin-bottom:24px;
+  }
+  .day-card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:14px 10px;
+    text-align:center;
+    transition:transform .15s,box-shadow .15s;
+  }
+  .day-card:hover{
+    transform:translateY(-2px);
+    box-shadow:0 4px 12px rgba(0,0,0,.08);
+  }
+  .day-card.today{
+    border-color:var(--primary);
+    border-width:2px;
+    background:var(--primary-light);
+  }
+  .day-card.weekend{background:var(--weekend)}
+  .day-card.weekend.today{background:var(--primary-light);border-color:var(--primary)}
+  .day-card.hidden{display:none}
+  .day-weekday{
+    font-size:.85rem;color:var(--muted);
+    margin-bottom:4px;font-weight:500;
+  }
+  .weekend .day-weekday{color:var(--weekend-text)}
+  .day-date{font-size:1.1rem;font-weight:600;margin-bottom:10px}
+  .day-person{
+    font-size:1rem;font-weight:600;color:var(--primary);
+    padding:6px 8px;background:var(--primary-light);
+    border-radius:6px;
+  }
+  .weekend .day-person{
+    background:#fde68a;color:var(--weekend-text);
+  }
+  .day-phone{
+    margin-top:6px;
+    font-size:.82rem;color:var(--muted);
+    letter-spacing:.02em;
+  }
+  .weekend .day-phone{color:var(--weekend-text)}
+  .day-card.holiday{
+    background:#f1f5f9;
+    border:1px dashed #94a3b8;
+  }
+  .day-card.holiday.today{background:var(--primary-light)}
+  .day-card.holiday .day-weekday{color:var(--muted)}
+  .day-person.blank{
+    color:var(--muted);
+    background:#f8fafc;
+    border:1px dashed var(--border);
+    min-height:1.6em;
+  }
+  .day-card.holiday.weekend .day-person.blank{
+    background:#fef9c3;color:var(--weekend-text);
+  }
+  .rules{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:20px;
+    margin-bottom:20px;
+    box-shadow:0 1px 3px rgba(0,0,0,.05);
+  }
+  .rules h2{font-size:1.1rem;margin-bottom:12px;color:var(--text)}
+  .rules ol{padding-left:20px}
+  .rules li{margin-bottom:6px;font-size:.92rem;color:var(--muted)}
+  .rules li strong{color:var(--text)}
+  .staff-list{
+    display:flex;flex-wrap:wrap;gap:8px;
+    margin-top:14px;padding-top:14px;
+    border-top:1px dashed var(--border);
+  }
+  .staff-chip{
+    background:#f1f5f9;color:var(--text);
+    padding:4px 10px;border-radius:14px;
+    font-size:.82rem;border:1px solid var(--border);
+  }
+  .staff-chip .num{
+    display:inline-block;width:18px;height:18px;
+    background:var(--primary);color:#fff;
+    border-radius:50%;text-align:center;
+    line-height:18px;font-size:.7rem;margin-right:4px;
+  }
+  footer{text-align:center;color:var(--muted);font-size:.85rem;padding:16px}
+  @media (max-width:768px){
+    .week-grid{grid-template-columns:repeat(2,1fr)}
+    header h1{font-size:1.4rem}
+    .nav-bar{flex-direction:column;align-items:stretch}
+    .nav-btns{justify-content:center}
+    .current-week-label{order:-1}
+  }
+  @media (max-width:480px){
+    .week-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>循环值班排班表</h1>
+    <p>6 位人员自动轮换 · 周一至周日</p>
+  </header>
+
+  <div class="nav-bar">
+    <div class="nav-btns">
+      <button class="btn secondary" id="prevWeek">‹ 上一周</button>
+      <button class="btn secondary" id="todayBtn">本周</button>
+      <button class="btn" id="nextWeek">下一周 ›</button>
+    </div>
+    <div class="current-week-label" id="weekLabel">—</div>
+    <div class="toggle-group">
+      <label class="toggle">
+        <input type="checkbox" id="weekendToggle" checked>
+        <span class="slider"></span>
+      </label>
+      <span>显示周末</span>
+    </div>
+  </div>
+
+  <div class="week-grid" id="weekGrid"></div>
+
+  <div class="rules">
+    <h2>排班规则说明</h2>
+    <ol>
+      <li>现共 <strong>6 位</strong> 值班人员，按固定顺序循环轮换（2026年12月12日前为 8 人轮换，含金顶、高立杰）。</li>
+      <li>排班起点：<strong>2026年9月24日（周四）</strong>由 <strong>赵鹏飞</strong> 作为首位值班人员开始。</li>
+      <li>每日安排 1 人，按人员顺序依次递进，最后一人后回到第 1 人，形成闭环。</li>
+      <li>自 <strong>2026年12月12日（周六）</strong> 起，<strong>金顶、高立杰</strong> 退出排班，其余人员顺序不变，缺位由下一位顺延补上（12月12日由 <strong>曾诚</strong> 值班）。</li>
+      <li>对任一日期，统计其与起点之间的非空白天数，对人员数取余即得到当日值班人员序号；空白日不计入循环，确保人人公平。</li>
+      <li>节假日不排班：<strong>9月25日</strong>、<strong>10月1日至10月10日</strong>的值班单元格留空（显示"—"）；循环在空白日暂停、不消耗人员序号，节后自下一位人员继续轮换。</li>
+      <li>使用上方按钮可在不同周之间切换，关闭"显示周末"可仅查看工作日排班。</li>
+    </ol>
+    <div class="staff-list" id="staffList"></div>
+  </div>
+
+  <footer>本表为自动循环生成，仅供参考</footer>
+</div>
+
+<script>
+  // 8 位人员名单（按循环顺序）
+  const STAFF = [
+    "赵鹏飞","章航","黄浩","金顶","高立杰",
+    "曾诚","殷豫","刘士哲"
+  ];
+  // 联系电话（与名单一一对应）
+  const PHONES = {
+    "赵鹏飞":"17710093037",
+    "章航":"18506853509",
+    "黄浩":"16672032394",
+    "金顶":"13872971454",
+    "高立杰":"15511242513",
+    "曾诚":"15872208305",
+    "殷豫":"19707220409",
+    "刘士哲":"15584150676"
+  };
+  // 排班起点：2026-09-24（周四），第 0 位 赵鹏飞 开始
+  const START_DATE = new Date(2026, 8, 24);
+
+  // 新排班：自 2026-12-12（周六）起，金顶、高立杰退出，6 人按原顺序继续循环
+  // 12-11（周五）为金顶值班，12-12 原应为高立杰，顺延由下一位 曾诚 排上
+  const NEW_START_DATE = new Date(2026, 11, 12);
+  const NEW_STAFF = ["赵鹏飞","章航","黄浩","曾诚","殷豫","刘士哲"];
+  const NEW_START_INDEX = 3; // 曾诚
+
+  // 空白日期范围（不安排值班，单元格留空；循环在空白日暂停、不消耗人员序号）
+  const BLANK_RANGES = [
+    { start: new Date(2026, 8, 25), end: new Date(2026, 8, 25) },   // 9月25日
+    { start: new Date(2026, 9, 1),  end: new Date(2026, 9, 10) },  // 10月1日 - 10月10日
+  ];
+
+  const WEEKDAYS = ["周日","周一","周二","周三","周四","周五","周六"];
+  const WEEKDAY_FULL = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
+
+  let currentWeekOffset = 0; // 0=本周
+  let showWeekend = true;
+
+  // 工具：取周一
+  function getMonday(d){
+    const date = new Date(d);
+    date.setHours(0,0,0,0);
+    const day = date.getDay(); // 0=周日
+    const diff = day === 0 ? -6 : 1 - day; // 回到周一
+    date.setDate(date.getDate() + diff);
+    return date;
+  }
+
+  // 工具：加/减天数
+  function addDays(d, n){
+    const date = new Date(d);
+    date.setDate(date.getDate() + n);
+    return date;
+  }
+
+  // 计算某日值班人员索引（空白日不计入循环：循环在空白日暂停、不消耗人员序号）
+  function getPersonIndex(date){
+    const target = new Date(date); target.setHours(0,0,0,0);
+    const start  = new Date(START_DATE); start.setHours(0,0,0,0);
+    const n = STAFF.length;
+
+    // 新排班（2026-12-12 起）：以 NEW_STAFF 为准
+    const ns = new Date(NEW_START_DATE); ns.setHours(0,0,0,0);
+    if(target >= ns){
+      let count = 0;
+      const d = new Date(ns);
+      while(d <= target){
+        if(!isBlankDate(d)) count++;
+        d.setDate(d.getDate()+1);
+      }
+      return (NEW_START_INDEX + count - 1) % NEW_STAFF.length;
+    }
+
+    if(target.getTime() === start.getTime()) return 0; // 起点当天 = 首位
+
+    if(target > start){
+      // 统计 [start, target] 区间内的非空白天数（含两端）
+      let count = 0;
+      const d = new Date(start);
+      while(d <= target){
+        if(!isBlankDate(d)) count++;
+        d.setDate(d.getDate()+1);
+      }
+      return ((count - 1) % n + n) % n; // count 含 target 本身
+    } else {
+      // target < start：向回数 [target, start) 区间内的非空白天数
+      let count = 0;
+      const d = new Date(target);
+      while(d < start){
+        if(!isBlankDate(d)) count++;
+        d.setDate(d.getDate()+1);
+      }
+      return (((-count) % n) + n) % n;
+    }
+  }
+
+  // 判断某日是否为空白日（节假日/不排班）
+  function isBlankDate(date){
+    const d = new Date(date); d.setHours(0,0,0,0);
+    return BLANK_RANGES.some(r=>{
+      const s = new Date(r.start); s.setHours(0,0,0,0);
+      const e = new Date(r.end);   e.setHours(0,0,0,0);
+      return d >= s && d <= e;
+    });
+  }
+
+  // 格式化日期
+  function fmtDate(d){
+    return `${d.getMonth()+1}/${d.getDate()}`;
+  }
+
+  function isSameDay(a,b){
+    return a.getFullYear()===b.getFullYear() &&
+           a.getMonth()===b.getMonth() &&
+           a.getDate()===b.getDate();
+  }
+
+  function renderStaffList(){
+    const list = document.getElementById("staffList");
+    list.innerHTML = NEW_STAFF.map((name,i)=>
+      `<span class="staff-chip"><span class="num">${i+1}</span>${name}</span>`
+    ).join("");
+  }
+
+  function render(){
+    const today = new Date();
+    const baseMonday = getMonday(today);
+    const weekMonday = addDays(baseMonday, currentWeekOffset * 7);
+
+    const grid = document.getElementById("weekGrid");
+    grid.innerHTML = "";
+
+    for(let i=0;i<7;i++){
+      const date = addDays(weekMonday, i);
+      const weekday = date.getDay(); // 0=周日
+      const isWeekend = (weekday === 0 || weekday === 6);
+      const blank = isBlankDate(date);
+      const beforeStart = (function(){
+        const t = new Date(date); t.setHours(0,0,0,0);
+        const s = new Date(START_DATE); s.setHours(0,0,0,0);
+        return t.getTime() < s.getTime();
+      })();
+      const idx = getPersonIndex(date);
+      const roster = (date >= NEW_START_DATE) ? NEW_STAFF : STAFF;
+      const person = (blank || beforeStart) ? null : roster[idx];
+      const isToday = isSameDay(date, today);
+
+      const card = document.createElement("div");
+      card.className = "day-card";
+      if(isWeekend) card.classList.add("weekend");
+      if(isToday) card.classList.add("today");
+      if(blank) card.classList.add("holiday");
+      if(!showWeekend && isWeekend) card.classList.add("hidden");
+
+      const personHtml = person
+        ? `<div class="day-person">${person}</div>
+           <div class="day-phone">${PHONES[person] || ""}</div>`
+        : `<div class="day-person blank">—</div>`;
+
+      card.innerHTML = `
+        <div class="day-weekday">${WEEKDAYS[weekday]}</div>
+        <div class="day-date">${fmtDate(date)}</div>
+        ${personHtml}
+      `;
+      grid.appendChild(card);
+    }
+
+    const weekEnd = addDays(weekMonday, 6);
+    document.getElementById("weekLabel").textContent =
+      `${weekMonday.getFullYear()}年${weekMonday.getMonth()+1}月${weekMonday.getDate()}日 - ${weekEnd.getMonth()+1}月${weekEnd.getDate()}日`;
+  }
+
+  document.getElementById("prevWeek").addEventListener("click", ()=>{
+    currentWeekOffset--;
+    render();
+  });
+  document.getElementById("nextWeek").addEventListener("click", ()=>{
+    currentWeekOffset++;
+    render();
+  });
+  document.getElementById("todayBtn").addEventListener("click", ()=>{
+    currentWeekOffset = 0;
+    render();
+  });
+  document.getElementById("weekendToggle").addEventListener("change", (e)=>{
+    showWeekend = e.target.checked;
+    render();
+  });
+
+  renderStaffList();
+  render();
+</script>
+</body>
+</html>
